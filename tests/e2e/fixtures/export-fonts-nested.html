@@ -7,8 +7,9 @@
       fonts/dv-sans.woff is the Latin DV Sans 400 subset from export-fonts.html
       (Quicksand, SIL Open Font License 1.1). Each family below loads it from
       another place in the stylesheets, the way Tailwind v4 and other tools
-      write them. DV Print sits in a @media print block, so the page and the
-      export show its label in the fallback font. DV Sources lists several
+      write them. DV Print sits in a @media print block, DV Print Style in a
+      <style media="print"> and DV Print Link in a <link media="print">, so
+      the page and the export show their labels in the fallback font. DV Sources lists several
       sources, of which the browser uses the first it reads that loads.
     -->
     <style>
@@ -54,16 +55,25 @@
         font-size: 22px;
       }
     </style>
+    <style media="print">
+      @font-face {
+        font-family: "DV Print Style";
+        src: url("fonts/dv-sans.woff") format("woff");
+      }
+    </style>
+    <link rel="stylesheet" media="print" href="fonts/print.css" />
   </head>
   <body>
     <div class="diagram" id="nested" data-title="Nested fonts">
-      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 300" width="200" height="300">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 380" width="200" height="380">
         <text x="10" y="40" font-family="'DV Top', serif">Mermaid</text>
         <text x="10" y="80" font-family="'DV Layer', serif">Mermaid</text>
         <text x="10" y="120" font-family="'DV Media', serif">Mermaid</text>
         <text x="10" y="160" font-family="'DV Supports', serif">Mermaid</text>
         <text x="10" y="200" font-family="'DV Import', serif">Mermaid</text>
         <text x="10" y="240" font-family="'DV Print', serif">Mermaid</text>
+        <text x="10" y="280" font-family="'DV Print Style', serif">Mermaid</text>
+        <text x="10" y="320" font-family="'DV Print Link', serif">Mermaid</text>
       </svg>
     </div>
 

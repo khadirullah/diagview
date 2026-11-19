@@ -83,10 +83,10 @@ async function renderExport(markup) {
   return { families, widths };
 }
 
-test("embeds fonts from @layer, @media, @supports and @import, not from @media print", async () => {
+test("embeds fonts from @layer, @media, @supports and @import, not from print-only CSS", async () => {
   const pageWidths = await page.evaluate(labelWidths, "#nested text");
-  // The page font and the serif fallback of the print label differ in width
-  expect(Math.abs(pageWidths[0] - pageWidths[5])).toBeGreaterThan(2);
+  // The page font and the serif fallback of the print labels differ in width
+  for (const i of [5, 6, 7]) expect(Math.abs(pageWidths[0] - pageWidths[i])).toBeGreaterThan(2);
 
   const { families, widths } = await renderExport(await exportSvg("nested"));
   expect(families).toEqual(["DV Import", "DV Top", "DV Layer", "DV Media", "DV Supports"]);
