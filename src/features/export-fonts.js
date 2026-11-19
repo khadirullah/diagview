@@ -167,6 +167,10 @@ const applies = (rule) =>
  *   can point back at a sheet that imports it
  */
 function readFontFaces(sheet, faces, seen) {
+  // A whole sheet loaded for print, as <link media="print"> does, stays out
+  // like an @media print block inside a sheet
+  const media = sheet.media?.mediaText;
+  if (media && !matchMedia(media).matches) return;
   const href = sheet.href;
   if (href) {
     if (seen.has(href)) return;

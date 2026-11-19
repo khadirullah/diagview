@@ -433,6 +433,15 @@ describe("embedDocumentFonts", () => {
       expect(fetched()).toEqual(["layered.woff2", "deeper.woff2", "screen.woff2", "grid.woff2"]);
     });
 
+    test("leaves out a whole stylesheet loaded for print only", async () => {
+      useSheets(
+        { href: null, media: { mediaText: "print" }, cssRules: [faceRule("print")] },
+        { href: null, media: { mediaText: "all" }, cssRules: [faceRule("screen")] },
+      );
+      await embedDocumentFonts(svgWith(["Hello"]), "all");
+      expect(fetched()).toEqual(["screen.woff2"]);
+    });
+
     test("reads @import sheets, with url()s relative to the imported sheet", async () => {
       const fonts = {
         href: "https://cdn.example.com/css/fonts.css",
