@@ -6,8 +6,8 @@ Only the latest stable release receives security updates.
 
 | Version | Supported |
 | ------- | --------- |
-| 1.2.x   | ✅        |
-| < 1.2.0 | ❌        |
+| 1.3.x   | ✅        |
+| < 1.3.0 | ❌        |
 
 ---
 
