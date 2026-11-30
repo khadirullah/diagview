@@ -135,6 +135,8 @@ describe("pickFontFaces", () => {
 
 describe("embedDocumentFonts", () => {
   let styleEl, fetchMock;
+  // A WOFF2 file starts with these 4 bytes
+  const woff2 = () => new Blob(["wOF2 font"], { type: "font/woff2" });
 
   beforeEach(() => {
     styleEl = document.createElement("style");
@@ -154,7 +156,7 @@ describe("embedDocumentFonts", () => {
     });
     fetchMock = jest.fn(async () => ({
       ok: true,
-      blob: async () => new Blob(["font"], { type: "font/woff2" }),
+      blob: async () => woff2(),
     }));
     global.fetch = fetchMock;
   });
@@ -204,7 +206,7 @@ describe("embedDocumentFonts", () => {
       "\n@font-face { font-family: 'Remote'; src: url(https://fonts.example.com/r.woff2); }";
     fetchMock.mockImplementation(async (url) => {
       if (String(url).includes("example.com")) throw new TypeError("Failed to fetch");
-      return { ok: true, blob: async () => new Blob(["font"], { type: "font/woff2" }) };
+      return { ok: true, blob: async () => woff2() };
     });
     const runs = [["Hello"], ["World", { family: "Remote, sans-serif" }]];
 
@@ -246,6 +248,47 @@ describe("embedDocumentFonts", () => {
     await embedDocumentFonts(next);
     expect(fetched()).toEqual(["sans-400.woff2", "sans-400.woff2"]);
     expect(next.querySelector("style.dv-font-embed").textContent).toMatch(/data:font\/woff2/);
+  });
+
+  test("leaves out a font source whose reply is not a font file", async () => {
+    // A font url() can name any page on the site, such as one that answers
+    // with the reader's own account data
+    fetchMock.mockImplementation(async () => ({
+      ok: true,
+      blob: async () => new Blob(['{"apiKey":"SECRET-123"}'], { type: "application/json" }),
+    }));
+    const svg = svgWith(["Hello"]);
+    await expect(embedDocumentFonts(svg, "used", true)).resolves.toBeUndefined();
+    const css = svg.querySelector("style.dv-font-embed").textContent;
+    const decoded = [...css.matchAll(/base64,([A-Za-z0-9+/=]*)/g)].map((m) => atob(m[1]));
+    expect(decoded.join("")).not.toContain("SECRET-123");
+    expect(css).not.toContain("base64,");
+    // Strict mode empties the link, as it does after a failed download
+    expect(css).toContain("url(data:,)");
+
+    // Like a failed download, the reply is not kept, so the next export
+    // asks again
+    await embedDocumentFonts(svgWith(["Hello"]), "used", true);
+    expect(fetched()).toEqual(["sans-400.woff2", "sans-400.woff2"]);
+  });
+
+  test.each([
+    ["a WOFF2 file", "wOF2"],
+    ["a WOFF file", "wOFF"],
+    ["an OpenType file", "OTTO"],
+    ["a TrueType file", new Uint8Array([0, 1, 0, 0])],
+    ["an Apple TrueType file", "true"],
+    ["a font collection", "ttcf"],
+  ])("embeds %s", async (_name, start) => {
+    fetchMock.mockImplementation(async () => ({
+      ok: true,
+      blob: async () => new Blob([start, "rest of the file"]),
+    }));
+    const svg = svgWith(["Hello"]);
+    await embedDocumentFonts(svg);
+    const css = svg.querySelector("style.dv-font-embed").textContent;
+    const [, data] = css.match(/url\('data:[^,]*;base64,([A-Za-z0-9+/=]+)'\)/);
+    expect(atob(data)).toMatch(/rest of the file$/);
   });
 
   test("gives up on a font file whose body stalls after the headers", async () => {

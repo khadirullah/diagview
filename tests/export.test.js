@@ -1597,7 +1597,8 @@ describe("Export embeds self-hosted fonts referenced by relative urls", () => {
     fetchMock = jest.fn(async (url) => {
       // The first source fails, so export moves on to the second
       if (url.includes("x.woff2")) return { ok: false };
-      return { ok: true, blob: async () => new Blob(["font"], { type: "font/woff2" }) };
+      // A WOFF2 file starts with "wOF2"
+      return { ok: true, blob: async () => new Blob(["wOF2 font"], { type: "font/woff2" }) };
     });
     global.fetch = fetchMock;
 

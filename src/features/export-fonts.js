@@ -5,8 +5,12 @@
 
 import { addCleanupFunction } from "../core/config.js";
 
+/** The first 4 bytes of a WOFF2, WOFF, OpenType, TrueType or collection file */
+const FONT_STARTS = ["wOF2", "wOFF", "OTTO", "true", "ttcf", "\0\x01\0\0"];
+
 /**
- * Fetch a URL and return a base64 data URI, or null on failure.
+ * Fetch a font file and return a base64 data URI, or null on failure or
+ * when the reply is not a font file.
  * Used to embed fonts so export SVGs render consistently.
  * @private
  * @param {string} url - URL, relative ones resolve against base
@@ -22,13 +26,20 @@ async function fetchAsDataURI(url, base) {
     const resp = await fetch(new URL(url, base).href, { mode: "cors", signal: controller.signal });
     if (!resp.ok) return null;
     const blob = await resp.blob();
-    return await new Promise((res) => {
+    const uri = await new Promise((res) => {
       const reader = new FileReader();
       reader.onload = () => res(reader.result);
       reader.onerror = () => res(null);
       controller.signal.addEventListener("abort", () => res(null));
       reader.readAsDataURL(blob);
     });
+    if (!uri) return null;
+    // A font url() can name any page on the site, and the reply goes into a
+    // file the reader shares. So only a reply that starts like a font file
+    // gets in, and any other reply counts as a failed download. The first 8
+    // base64 characters hold the first 6 bytes.
+    const start = atob(uri.split(",")[1].slice(0, 8)).slice(0, 4);
+    return FONT_STARTS.includes(start) ? uri : null;
   } catch {
     return null;
   } finally {
