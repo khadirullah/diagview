@@ -235,8 +235,10 @@ test(share): add coverage for RAF-based pan fallback
 4. **Run the full test suite locally:**
 
    ```bash
-   npm run lint && npm test && npm run build && npm run typecheck && npm run size
+   npm run lint && npm run format:check && npm run test:coverage && npm run build && npm run test:entries && npm run typecheck && npm run size
    ```
+
+   These are the checks CI runs, in the same order. `npm run test:coverage` also fails when coverage drops below the thresholds in `BUILD.md`, which `npm test` does not check. CI runs the browser tests in `tests/e2e/` as well.
 
 5. **Open the PR** against `main`. In the description, answer:
    - What problem does this solve?
